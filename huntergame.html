@@ -120,6 +120,10 @@
     if (event.key === "Escape" && level === -1) {
       level = 0;
     }
+
+    if (event.key === "Escape" && level === 4) {
+      level = 0;
+    }
 });
 
 //EventListener for mouse click
@@ -151,6 +155,11 @@
         return;
       }
     }
+
+    if (level === 4) {
+    level = 0;
+    return;
+}
 
 
   if (isCharging === true) {
@@ -513,8 +522,19 @@ function drawHealthBar(animalX, animalY, animalWidth, health, maxHealth) {
     ctx.strokeRect(barX, barY, barWidth, barHeight);
 }
 
+function drawCredits() {
+  ctx.drawImage(backgroundCredits, 0, 0, canvas.width, canvas.height);
+
+  //Small hint at the bottom
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(255, 215, 0, 0.8)";
+  ctx.font = "28px Arial";
+  ctx.fillText("Click anywhere or press Escape to return to the title screen", canvas.width / 2, 1050);
+  ctx.textAlign = "left"; // reset so the in-game score text still draws normally
+}
+
   //Variables for score, and points
-    var score = 100; //not sure if this is even neccesary, as the title screen will set it, so it could probably be defined in there instead
+    var score = 0; //not sure if this is even neccesary, as the title screen will set it, so it could probably be defined in there instead
     var points = 0; //points and score are pretty much the same thing, in the loops that gain score, i could just do score+= 1,3,5,etc. instead of adding points to score, but i just wanted to have a variable for points in case i wanted to do something with it later on, like a multiplier or something
     var level = 0; //start on level 0, the title screen
 
@@ -586,6 +606,8 @@ function drawHealthBar(animalX, animalY, animalWidth, health, maxHealth) {
     background2.src = "Smith_Neva_IMD1000_Project3_Background2.png"; //level 2, during the sunset/dusk
     var background3 = new Image();
     background3.src = "Smith_Neva_IMD1000_Project3_Background3.png"; //level 3, during the night
+    var backgroundCredits = new Image();
+    backgroundCredits.src = "Smith_Neva_IMD1000_Project3_TitleScreen_Credits (1).png";
     var sun = new Image();
     sun.src = "Smith_Neva_IMD1000_Project3_Sun.png"; //sun image for level 1
     var moon = new Image();
@@ -661,9 +683,11 @@ function changeMusic(newMusic) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     //title screen
     if (level === 0) {
+      changeMusic(level1Music);
         ctx.drawImage(background0, 0, 0, canvas.width, canvas.height);
     } else if (level === -1) {
-        ctx.drawImage(backgroundControls, 0, 0, canvas.width, canvas.height);
+      changeMusic(level1Music);
+      ctx.drawImage(backgroundControls, 0, 0, canvas.width, canvas.height);
     } else if (level === 10) {
         ctx.drawImage(transition1, 0, 0, canvas.width, canvas.height);
     } else if (level === 1) {
@@ -782,41 +806,33 @@ function changeMusic(newMusic) {
 
       //health bar above wolf.
       drawHealthBar(currentWolf.x, currentWolf.y, 300, currentWolf.health, currentWolf.maxHealth);
-    } 
-
-    } else if (level === 0 || level === -1) {
-      changeMusic(level3Music);
     }
+  } else if (level === 4) {
+      drawCredits();
+      changeMusic(level2Music);
+  }
     
     if (level === 1 || level === 2 || level === 3) { //using this loop, so there is only assets like arrows not appearing on transitons, as well as the player being drawn
         updateArrows();
         drawArrows();
         // Check whether all deer have been taken down
-        if (level === 2 && !deerCompletionAlertShown && deerPositions.every(function(deer) {
-          return deer.health <= 0;
-        })) {
-        showExitIndicator =  true;
-        deerCompletionAlertShown = true;
-        alert("You have succesfuly hunted all the deers!! Now follow the path to advance to the final level!!");
-
-        // Draw the exit arrow when the level is complete
-        if (showExitIndicator) {
-          let indicatorX, indicatorY;
-          if (level === 1) {
-            //indicator on the top of the path on level 1
-            indicatorX = 1280;
-            indicatorY = 40;
-          } else if (level === 2) {
-          //indicator at the top of the path on level 2
-            indicatorX = 1220;
-            indicatorY = 40;
-          } else if (level === 3) {
-          //indicator at the cabin on level 3
-            indicatorX = 960;
-            indicatorY = 80;
-          }
+// Check whether all deer have been taken down.
+if (level === 2 && !deerCompletionAlertShown && deerPositions.every(function(deer) {
+    return deer.health <= 0;
+})) {
+    showExitIndicator = true;
+    deerCompletionAlertShown = true;
+    alert("You have successfully hunted all the deer!! Now follow the path to advance to the final level!!");
 }
-      }
+// Check whether all wolves have been defeated.
+if (level === 3 && !wolfCompletionAlertShown && wolfPositions.every(function(wolf) {
+    return wolf.health <= 0;
+})) {
+    showExitIndicator = true;
+    wolfCompletionAlertShown = true;
+    alert("You have defeated all the wolves!! Now follow the path to the cabin to finish the game!!");
+}
+
         
         //Draw player
         //Choose the correct player image for each level
@@ -855,8 +871,8 @@ function changeMusic(newMusic) {
             ix = 1220;
             iy = 30;
           } else if (level === 3) {
-            ix = 920;
-            iy = 60;
+            ix = 550;
+            iy = 190;
           }
          ctx.drawImage(indicator, ix, iy, 140, 140);
         }
@@ -864,6 +880,7 @@ function changeMusic(newMusic) {
 }
 
 var deerCompletionAlertShown = false;
+var wolfCompletionAlertShown = false;
 
 //Function for the movement of the animals
 //Bird movement function
@@ -1065,15 +1082,15 @@ function updateWolves() {
 
 
 var logsLevel1 = [
-    { x: 0,    y: 0,   width: 200, height: 60 },
-    { x: 688,  y: 94,  width: 112, height: 116 },
-    { x: 1064, y: 0,   width: 48, height: 30 },
-    { x: 1530, y: 86,  width: 130, height: 130 },
-    { x: 116,  y: 288, width: 76, height: 70 },
-    { x: 1050, y: 548, width: 146, height: 140 },
-    { x: 1860, y: 444, width: 60, height: 72 },
-    { x: 260,  y: 764, width: 160, height: 164 },
-    { x: 1564, y: 768, width: 60, height: 64 }
+  { x: 0,    y: 0,   width: 200, height: 60 },
+  { x: 688,  y: 94,  width: 112, height: 116 },
+  { x: 1064, y: 0,   width: 48, height: 30 },
+  { x: 1530, y: 86,  width: 130, height: 130 },
+  { x: 116,  y: 288, width: 76, height: 70 },
+  { x: 1050, y: 548, width: 146, height: 140 },
+  { x: 1860, y: 444, width: 60, height: 72 },
+  { x: 260,  y: 764, width: 160, height: 164 },
+  { x: 1564, y: 768, width: 60, height: 64 }
 ];
 
 var logsLevel2 = [
@@ -1087,15 +1104,14 @@ var logsLevel2 = [
 ];
 
 var logsLevel3 = [
-  {x: 720,  y: 80, width: 480, height: 480},
-  {x: 240, y: 160, width: 400, height: 400},
-  {x: 400, y: 240, width: 560, height: 560},
-  {x: 160, y: 560, width: 480, height: 480},
-  {x: 480, y: 680, width: 400, height: 400},
-  {x: 800, y: 720, width: 480, height: 480},
-  {x: 1200, y: 800, width: 320, height: 320}
+  { x: 62,   y: 166, width: 100, height: 100 }, // log 0 - large top-left
+  { x: 176,  y: 512, width: 72,  height: 72  }, // log 1 - mid-left
+  { x: 1272, y: 598, width: 76,  height: 76  }, // log 2 - medium right-of-center
+  { x: 1706, y: 926, width: 100, height: 100 }, // log 3 - large bottom-right
+  { x: 1376, y: 296, width: 40,  height: 40  }, // log 4 - fog
+  { x: 1680, y: 400, width: 32,  height: 32  }, // log 5 - fog
+  { x: 556,  y: 0,   width: 820, height: 196 }  // cabin
 ];
-
 // Return the correct log collision array for each level
 function getLevelLogs(currentLevel) {
 
@@ -1195,7 +1211,25 @@ function isColliding(a, b) {
           }
         }, 5000);
         showExitIndicator = false;
-      }
+      } else if (level === 3 && wolfCompletionAlertShown && isColliding(
+        { x: x, y: y, width: 150, height: 150 },
+        { x: 550, y: 190, width: 140, height: 140 }
+    )) {
+    // The player reached the cabin after defeating all wolves.
+    level = 4;
+
+    // Stop player movement.
+    keys.right = false;
+    keys.left = false;
+    keys.up = false;
+    keys.down = false;
+
+    // Remove any remaining arrows.
+    arrows = [];
+
+    // Hide the exit indicator.
+    showExitIndicator = false;
+}
 }
 
   var timer = setInterval(Draw, 30);
