@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Hunter Game</title>
+
+<style>
+    /*Changing the ratio of the canvas to 16:9. (note: I despise needing to use 3 different syntaxes to comment)*/
+    body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: #222;
+  }
+
+  canvas {
+    width: 1920px;
+    height: 1080px;
+    max-width: 95vw;
+    max-height: 80vh;
+    aspect-ratio: 16 / 9;
+    border: 2px solid black;
+    background-color: white;
+  }
+
+</style>  
+<body>
+
+  <canvas id="myCanvas" width="1920" height="1080"
+          style="border: 2px solid #000000; background-color: rgb(255, 255, 255);"> //change the background-color
+  </canvas>
+
+    <script>
+    var canvas = document.getElementById("myCanvas");
+    var ctx = canvas.getContext("2d");
+    
+
+    //player/character images
+    var playerDay = new Image();
+    playerDay.src = "Smith_Neva_IMD1000_Project3_Player_level1resting.png";
+    var playerDusk = new Image();
+    playerDusk.src = "Smith_Neva_IMD1000_Project3_Player_level2resting.png";
+    var playerNight = new Image();
+    playerNight.src = "Smith_Neva_IMD1000_Project3_Player_level3resting.png";
+    var currentPlayer = playerDay; //sets the current player to playerDay, as it is on the starting level
+
+    playerDay.width = 150; // Set the width of the player image
+    playerDay.height = 150; // Set the height of the player image
+    playerDusk.width = 150; // Set the width of the player image
+    playerDusk.height = 150; // Set the height of the player image
+    playerNight.width = 150; // Set the width of the player image
+    playerNight.height = 150; // Set the height of the player image
+    var x = (canvas.width / 2) - 100 - (playerDay.width / 2); //start the player at the beginning of the path
+    var y = canvas.height - playerDay.height; //start the player at the bottom of the canvas
+   
+    //check if the player has charged his bow or not
+    var isCharging = false;
+
+    //Player movement variables
+    var speed = 3;
+    var keys = {
+      right: false,
+      left: false,
+      up: false,
+      down: false
+    };
+
+    //Player look around variables
+    let aimAngle = 0;
+
+    //EventListener for the mouse being able to control the players camera
+    canvas.addEventListener("mousemove", function(event) {
+    let rect = canvas.getBoundingClientRect();
+
+    let mouseX = (event.clientX - rect.left) * (canvas.width / rect.width);
+    let mouseY = (event.clientY - rect.top) * (canvas.height / rect.height);
+
+    let playerCenterX = x + playerDay.width / 2;
+    let playerCenterY = y + playerDay.height / 2;
+
+    aimAngle = Math.atan2(mouseY - playerCenterY, mouseX - playerCenterX);
+});
+
+    window.addEventListener("keydown", function(event) {
+
+    //movement keys, arrow keys or wasd for user perfecence, keydown, detects when the key is pressed down, and sets the corresponding key in the keys object to true, which will be used in the updatePlayer function to move the player
+    if (event.key === "ArrowRight" || event.key === "d") {
+        keys.right = true;
+        event.preventDefault();
+    }
+    if (event.key === "ArrowLeft" || event.key === "a") {
+        keys.left = true;
+        event.preventDefault();
+    }
+    if (event.key === "ArrowUp" || event.key === "w") {
+        keys.up = true;
+        event.preventDefault();
+    }
+    if (event.key === "ArrowDown" || event.key === "s") {
+        keys.down = true;
+        event.preventDefault();
+    }
+
+    //now that space-bar is clicked, the player is charging the bow, and when the player presses p, it will shoot the arrow
+    if (event.key === " ") {
+      event.preventDefault();
+      isCharging = true;
+      if (level === 1) {
+        playerDay.src = "Smith_Neva_IMD1000_Project3_Player_level1charging.png"; //change the player image to the charging image when the player charges an arrow
+      } else if (level === 2) {
+        playerDusk.src = "Smith_Neva_IMD1000_Project3_Player_level2charging.png"
+      } else if (level === 3) {
+        playerNight.src = "Smith_Neva_IMD1000_Project3_Player_level3charging.png"
+      }
+    }
+
+    if (event.key === "Escape" && level === -1) {
+      level = 0;
+    }
+});
+
+//EventListener for mouse click
+    window.addEventListener("mousedown", function(event) {
+      if (event.button !== 0){
+        return;
+      }
+      let rect = canvas.getBoundingClientRect();
+      let mouseX = (event.clientX - rect.left) * (canvas.width / rect.width);
+      let mouseY = (event.clientY - rect.top) * (canvas.height / rect.height);
+      //Title Screen start button
+      if (level === 0) {
+        if (mouseX >= startButton.x && mouseX <= startButton.x + startButton.width && mouseY >= startButton.y && mouseY <= startButton.y + startButton.height) {
+          titleScreenPlay();
+          return;
+        }
+
+    //button for the controls page
+      if (mouseX >= controlsButton.x && mouseX <= controlsButton.x + controlsButton.width && mouseY >= controlsButton.y && mouseY <= controlsButton.y + controlsButton.height) {
+        level = -1; //level -1 is the controls page
+        return;
+      }
+    }
+    //controls page
+    if (level === -1) {
+      //back button
+      if (mouseX >= backButton.x && mouseX <= backButton.x + backButton.width && mouseY >= backButton.y && mouseY <= backButton.y + backButton.height) {
+        level = 0; // return to title screen
+        return;
+      }
+    }
+
+
+  if (isCharging === true) {
+    shootArrow();
+    if (level === 1) {
+      playerDay.src = "Smith_Neva_IMD1000_Project3_Player_level1resting.png";
+    } else if (level === 2) {
+      playerDusk.src = "Smith_Neva_IMD1000_Project3_Player_level2resting.png";
+    } else if (level === 3) {
+      playerNight.src = "Smith_Neva_IMD1000_Project3_Player_level3resting.png";
+    }
+  } else if (isCharging === false) {
+    if ((level === 1) || (level === 2) || (level === 3)) {
+      alert("You need to charge your bow first! Press the spacebar to charge your bow.");
+    }
+  }
+  event.preventDefault();
+});
+
+// Detect when movement keys are released
+window.addEventListener("keyup", function(event) {
+  //movement keys, arrow keys or wasd for user perfecence, keyup, detects when the key is released, and sets the corresponding key in the keys object to false, which will be used in the updatePlayer function to stop moving the player
+  //the reason for making it more complex is for smoother movement, where you can have multiple keys pressed at once
+    if (event.key === "ArrowRight" || event.key === "d") {
+        keys.right = false;
+    }
+    if (event.key === "ArrowLeft" || event.key === "a") {
+        keys.left = false;
+    }
+    if (event.key === "ArrowUp" || event.key === "w") {
+        keys.up = false;
+    }
+    if (event.key === "ArrowDown" || event.key === "s") {
+        keys.down = false;
+    }
+  
+    //release the arrow
+    if (event.key === " ") {
+        isCharging = false;
+        if (level === 1) {
+          playerDay.src = "Smith_Neva_IMD1000_Project3_Player_level1resting.png"; //change the player image back to the resting image when the player releases the space bar
+        } else if (level === 2) {
+          playerDusk.src = "Smith_Neva_IMD1000_Project3_Player_level2resting.png";
+        } else if (level === 3){
+          playerNight.src = "Smith_Neva_IMD1000_Project3_Player_level3resting.png";
+        }
+    } //now, holding space won't make isCharging true forever, and the player will have to click space again to charge the bow
+});
+
+//Function that updates the players positions constantly while you move
+function updatePlayer() {
+
+    if (level === 0 || level === 10 || level === 20 || level === 30) {
+        return;
+    }
+
+    let currentLogs = getLevelLogs(level);
+
+    let playerWidth = 150;
+    let playerHeight = 150;
+
+    // Horizontal movement
+    let nextX = x;
+
+    if (keys.right) nextX += speed;
+    if (keys.left) nextX -= speed;
+
+    // Keep inside the canvas
+    nextX = Math.max(0, Math.min(canvas.width - playerWidth, nextX));
+
+    let horizontalBox = {
+        x: nextX,
+        y: y,
+        width: playerWidth,
+        height: playerHeight
+    };
+
+    let horizontalCollision = false;
+
+    for (let log of currentLogs) {
+        if (isColliding(horizontalBox, log)) {
+            horizontalCollision = true;
+            break;
+        }
+    }
+
+    if (!horizontalCollision) {
+        x = nextX;
+    }
+
+    // Vertical movement
+    let nextY = y;
+
+    if (keys.up) nextY -= speed;
+    if (keys.down) nextY += speed;
+
+    nextY = Math.max(0, Math.min(canvas.height - playerHeight, nextY));
+
+    let verticalBox = {
+        x: x,
+        y: nextY,
+        width: playerWidth,
+        height: playerHeight
+    };
+
+    let verticalCollision = false;
+
+    for (let log of currentLogs) {
+        if (isColliding(verticalBox, log)) {
+            verticalCollision = true;
+            break;
+        }
+    }
+
+    if (!verticalCollision) {
+        y = nextY;
+    }
+}
+
+//Arrow images
+var arrowDay = new Image();
+arrowDay.src = "Smith_Neva_IMD1000_Project3_Arrow1.png"; //arrow image for the day (level 1)
+arrowDay.width = 75; // Set the width of the arrow image
+arrowDay.height = 75; // Set the height of the arrow image
+
+var arrowDusk = new Image();
+arrowDusk.src = "Smith_Neva_IMD1000_Project3_Arrow2.png"; //arrow image for the sunset (level 2)
+arrowDusk.width = 75; // Set the width of the arrow image
+arrowDusk.height = 75; // Set the height of the arrow image
+
+var arrowNight = new Image();
+arrowNight.src = "Smith_Neva_IMD1000_Project3_Arrow3.png"; //arrow image for the night (level 3)... yes Neva really put me through all this work with both new arrows and players per level... lol -Caleb
+arrowNight.width = 75; // Set the width of the arrow image
+arrowNight.height = 75; // Set the height of the arrow image
+
+//An array list to hold the arrows that are shot, so they can be drawn on the canvas and move across the screen
+var arrows = [];
+
+//Function that shoots an arrow and adds it to the arrows array list, not sure if this really is required, but it is something I learned in high-school
+function shootArrow() {
+  if (!isCharging) {
+    return;
+  }
+
+  let arrowImage;
+  let angle = aimAngle;
+
+  // Choose the correct arrow image depending on the level
+  if (level === 1) {
+    arrowImage = arrowDay;
+  } else if (level === 2) {
+    arrowImage = arrowDusk;
+  } else if (level === 3) {
+    arrowImage = arrowNight;
+  }
+
+  let startX = x + currentPlayer.width / 2;
+  let startY = y + currentPlayer.height / 2;
+
+  // Add the arrow to the array
+  arrows.push({
+    x: startX,
+    y: startY,
+    angle: angle,
+    speed: 20,
+    image: arrowImage,
+    level: level
+});
+
+  isCharging = false;
+
+}
+
+//variables to check if the player hit an animal, defautled to false, and when the player hits an animal, it will be set to true once they hit an animal
+var birdHit = false; //variables for birds, defaulted to false, and when the player hits a bird, it will be set to true once they hit a bird
+var bird2Hit = false;
+var bird3Hit = false;
+var bird4Hit = false;
+var bird5Hit = false;
+
+var playerHealth = 5;
+var playerDamageCooldown = 0;
+var gameOverAlertShown = false;
+
+
+//function to update the arrows position, and remove them from the array list if they go off screen, but also checks if the arrow hit an animal, and if it did, it removes the animal from the canvas and adds points to the score
+function updateArrows() {
+    for (let i = arrows.length - 1; i >= 0; i--) {
+        let arrow = arrows[i];
+
+        arrow.x += Math.cos(arrow.angle) * arrow.speed;
+        arrow.y += Math.sin(arrow.angle) * arrow.speed;
+
+        let arrowBox = {
+            x: arrow.x - arrow.image.width / 2,
+            y: arrow.y - arrow.image.height / 2,
+            width: arrow.image.width,
+            height: arrow.image.height
+        };
+
+        // Remove arrows that hit logs
+        let hitLog = false;
+
+        for (let log of getLevelLogs(arrow.level)) {
+            if (isColliding(arrowBox, log)) {
+                hitLog = true;
+                break;
+            }
+        }
+
+        if (hitLog) {
+            arrows.splice(i, 1);
+            continue;
+        }
+
+        //Level 1
+        if (arrow.level === 1) {
+            for (let j = 0; j < birdPositions.length; j++) {
+                let birdPosition = birdPositions[j];
+
+                let alreadyHit = [
+                    birdHit,
+                    bird2Hit,
+                    bird3Hit,
+                    bird4Hit,
+                    bird5Hit
+                ][j];
+
+                let birdBox = {
+                    x: birdPosition.x,
+                    y: birdPosition.y,
+                    width: 150,
+                    height: 150
+                };
+
+                if (!alreadyHit && isColliding(arrowBox, birdBox)) {
+                    score += 1;
+
+                    if (j === 0) birdHit = true;
+                    if (j === 1) bird2Hit = true;
+                    if (j === 2) bird3Hit = true;
+                    if (j === 3) bird4Hit = true;
+                    if (j === 4) bird5Hit = true;
+
+                    arrows.splice(i, 1);
+                    break;
+                }
+            }
+        }
+        if (!arrows[i]) continue;
+
+        //Level 2
+        if (arrow.level === 2) {
+            for (let j = 0; j < deerPositions.length; j++) {
+                let currentDeer = deerPositions[j];
+                if (currentDeer.health <= 0) continue;
+                let deerBox = {
+                    x: currentDeer.x,
+                    y: currentDeer.y,
+                    width: 250,
+                    height: 250
+                };
+
+                if (isColliding(arrowBox, deerBox)) {
+                    currentDeer.health--;
+                    currentDeer.hits++;
+                    if (currentDeer.health <= 0) {
+                        score += 3;
+                    }
+                    arrows.splice(i, 1);
+                    break;
+                }
+            }
+        }
+
+        if (!arrows[i]) continue;
+
+        // Level 3: Wolves (5 arrow hits required)
+        if (arrow.level === 3) {
+          for (let j = 0; j < wolfPositions.length; j++) {
+            let currentWolf = wolfPositions[j];
+
+            if (currentWolf.health <= 0) continue;
+
+            let wolfBox = {
+              x: currentWolf.x,
+              y: currentWolf.y,
+              width: 300,
+              height: 300
+            };
+
+            if (isColliding(arrowBox, wolfBox)) {
+              currentWolf.health--;
+
+              if (currentWolf.health <= 0) {
+                score += 5;
+              }
+            arrows.splice(i, 1);
+            break;
+            }
+          }
+        }
+
+        if (!arrows[i]) continue;
+
+        // Remove arrows that leave the canvas
+        if (
+            arrow.x < -arrow.image.width ||
+            arrow.x > canvas.width + arrow.image.width ||
+            arrow.y < -arrow.image.height ||
+            arrow.y > canvas.height + arrow.image.height
+        ) {
+            arrows.splice(i, 1);
+        }
+    }
+}
+
+//Function to draw the arrows on the canvas
+  function drawArrows() {
+    for (let i = 0; i < arrows.length; i++) {
+        let arrow = arrows[i];
+        if (!arrow.image.complete || arrow.image.naturalWidth === 0) {
+            continue;
+        }
+        ctx.save();
+        ctx.translate(arrow.x, arrow.y);
+        ctx.rotate(arrow.angle + Math.PI / 2);
+        ctx.drawImage(
+            arrow.image, -37.5, -37.5, 75, 75
+        );
+
+        ctx.restore();
+    }
+}
+
+
+function drawHealthBar(animalX, animalY, animalWidth, health, maxHealth) {
+    const barWidth = 60;
+    const barHeight = 8;
+
+    let barX = animalX + animalWidth / 2 - barWidth / 2;
+    let barY = animalY - 15;
+
+    // Empty health
+    ctx.fillStyle = "red";
+    ctx.fillRect(barX, barY, barWidth, barHeight);
+
+    // Remaining health
+    ctx.fillStyle = "lime";
+    ctx.fillRect(
+        barX,
+        barY,
+        barWidth * Math.max(0, health / maxHealth),
+        barHeight
+    );
+
+    // Border
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(barX, barY, barWidth, barHeight);
+}
+
+  //Variables for score, and points
+    var score = 100; //not sure if this is even neccesary, as the title screen will set it, so it could probably be defined in there instead
+    var points = 0; //points and score are pretty much the same thing, in the loops that gain score, i could just do score+= 1,3,5,etc. instead of adding points to score, but i just wanted to have a variable for points in case i wanted to do something with it later on, like a multiplier or something
+    var level = 0; //start on level 0, the title screen
+
+    //title screen buttons
+    var startButton = { x: 656, y: 724, width: 590, height: 126 };
+    var controlsButton = { x: 656, y: 890, width: 590, height: 126 };
+    //controls page back button
+    var backButton = { x: 760, y: 900, width: 400, height: 80 };
+    
+    //birds, deers, wolves, images
+    var bird = new Image();
+    bird.src = "Smith_Neva_IMD1000_Project3_Birdflying.png"; //bird image
+    var bird2 = new Image();
+    bird2.src = "Smith_Neva_IMD1000_Project3_Birdflying.png"; //bird image
+    var bird3 = new Image();
+    bird3.src = "Smith_Neva_IMD1000_Project3_Birdflying.png"; //bird image
+    var bird4 = new Image();
+    bird4.src = "Smith_Neva_IMD1000_Project3_Birdflying.png"; //bird image
+    var bird5 = new Image();
+    bird5.src = "Smith_Neva_IMD1000_Project3_Birdflying.png"; //bird image
+    var deer = new Image();
+    deer.src = "Smith_Neva_IMD1000_Project3_Deer.png"; //deer image
+    var deer2 = new Image();
+    deer2.src = "Smith_Neva_IMD1000_Project3_Deer.png"; //deer image
+    var deer3 = new Image();
+    deer3.src = "Smith_Neva_IMD1000_Project3_Deer.png"; //deer image
+    var wolf = new Image();
+    wolf.src = "Smith_Neva_IMD1000_Project3_Wolf.png"; //wolf image
+    var wolf2 = new Image();
+    wolf2.src = "Smith_Neva_IMD1000_Project3_Wolf.png"; //wolf image
+
+    //transition images, for when the player moves from one level to the next
+    var transition1 = new Image();
+    transition1.src = "Smith_Neva_IMD1000_Project3_LevelChange_Day.png"; //transition image for level 1
+    var transition2 = new Image();
+    transition2.src = "Smith_Neva_IMD1000_Project3_LevelChange_Dusk.png"; //transition image for level 2
+    var transition3 = new Image();
+    transition3.src = "Smith_Neva_IMD1000_Project3_LevelChange_Night.png"; //transition image for level 3
+
+    //Bird positions, all in a an array list, yet again something learned in high-school, really just cleans up the code and makes it easier to read, also removes the need for variables for each bird position
+    var birdPositions = [
+    { x: 1250,  y: 250, speed: 2, direction: 1, timer: 60, rotation: Math.PI / 2, health: 1 },
+    { x: 500,  y: 340, speed: 3, direction: -1, timer: 100, rotation: Math.PI * 1.5, health: 1 },
+    { x: 750,  y: 460, speed: 1.5, direction: 1, timer: 80, rotation: Math.PI / 2, health: 1 },
+    { x: 1600, y: 500, speed: 4, direction: -1, timer: 120, rotation: Math.PI * 1.5, health: 1 },
+    { x: 560, y: 750, speed: 2.5, direction: 1, timer: 90, rotation: Math.PI / 2, health: 1 }
+    ];
+
+    //Deer positions
+    var deerPositions = [
+    { x: 100, y: 300, speed: 2, direction: 1, timer: 100, rotation: Math.PI, hits: 0, health: 2},
+    { x: 1450, y: 300, speed: 2, direction: -1, timer: 120, rotation: Math.PI * 2, hits: 0, health: 2 },
+    { x: 300, y: 580, speed: 2, direction: 1, timer: 90, rotation: Math.PI, hits: 0, health: 2}
+    ];
+    //Wolf positions
+    var wolfPositions = [
+    {x: 320, y: 300, speed: 1.5, direction: 1, angle: 0, health: 5, maxHealth: 5, movement: "vertical" },
+    {x: 600, y: 400, speed: 1.5, direction: -1, angle: 0, health: 5, maxHealth: 5, movement: "horizontal" }
+    ];
+
+    //Every other asset that stay in place (backgrounds, sun, moon, etc.) If i have the time, I might make the sun and moon move, either across the screen or bob in place
+    var background0 = new Image();
+    background0.src = "Smith_Neva_IMD1000_Project3_TitleScreen.png"; //title Screen
+    var backgroundControls = new Image();
+    backgroundControls.src = "Smith_Neva_IMD1000_Project3_TitleScreen_Controls.png";
+    var background1 = new Image();
+    background1.src = "Smith_Neva_IMD1000_Project3_Background.png"; //level 1 background, during the day
+    var background2 = new Image();
+    background2.src = "Smith_Neva_IMD1000_Project3_Background2.png"; //level 2, during the sunset/dusk
+    var background3 = new Image();
+    background3.src = "Smith_Neva_IMD1000_Project3_Background3.png"; //level 3, during the night
+    var sun = new Image();
+    sun.src = "Smith_Neva_IMD1000_Project3_Sun.png"; //sun image for level 1
+    var moon = new Image();
+    moon.src = "Smith_Neva_IMD1000_Project3_Moon.png"; //moon image for level 3
+    var indicator = new Image();
+    indicator.src = "Smith_Neva_IMD1000_Project3_Indicator.png";
+    var showExitIndicator = false;
+
+    function drawDeerHealthBar(deer) {
+      var barWidth = 60;
+      var barHeight = 8;
+      var x = deer.x + 125 - barWidth / 2;
+      var y = deer.y - 12;
+
+      //Background (empty health)
+      ctx.fillStyle = "red";
+      ctx.fillRect(x, y, barWidth, barHeight);
+
+     //Remaining health
+      ctx.fillStyle = "lime";
+      ctx.fillRect(x, y, barWidth * (deer.health / 2), barHeight);
+      //Border
+      ctx.strokeStyle = "black";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, barWidth, barHeight);
+    }
+    
+    var birdCompletionAlertShown = false;
+
+
+//Background music for each level
+var level1Music = new Audio("level1Music.mp3");
+var level2Music = new Audio("level2Music.mp3");
+var level3Music = new Audio("level3Music.mp3");
+
+// Make the music loop continuously
+level1Music.loop = true;
+level2Music.loop = true;
+level3Music.loop = true;
+
+// Set music volume
+level1Music.volume = 0.4;
+level2Music.volume = 0.4;
+level3Music.volume = 0.4;
+
+// Keep track of the currently playing music
+var currentMusic = null;
+
+function changeMusic(newMusic) {
+    // Don't restart music if this track is already playing.
+    if (currentMusic === newMusic && newMusic && !newMusic.paused) {
+        return;
+    }
+
+    // Stop the previous track if switching songs.
+    if (currentMusic !== null && currentMusic !== newMusic) {
+        currentMusic.pause();
+        currentMusic.currentTime = 0;
+    }
+
+    currentMusic = newMusic;
+
+    // Actually start the new track.
+    if (currentMusic !== null) {
+        currentMusic.play().catch(function(error) {
+            console.log("Music playback failed:", error);
+        });
+    }
+}
+
+
+    function Draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    //title screen
+    if (level === 0) {
+        ctx.drawImage(background0, 0, 0, canvas.width, canvas.height);
+    } else if (level === -1) {
+        ctx.drawImage(backgroundControls, 0, 0, canvas.width, canvas.height);
+    } else if (level === 10) {
+        ctx.drawImage(transition1, 0, 0, canvas.width, canvas.height);
+    } else if (level === 1) {
+        changeMusic(level1Music);
+        updatePlayer();
+        updateBirds();
+        ctx.drawImage(background1, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(sun, -650, -700);
+
+        //1st bird
+        if (!birdHit) {
+          ctx.save();
+          ctx.translate(birdPositions[0].x + 75, birdPositions[0].y + 75);
+          ctx.rotate(birdPositions[0].rotation);
+          ctx.drawImage(bird, -75, -75, 150, 150);
+          ctx.restore();
+          drawHealthBar(birdPositions[0].x, birdPositions[0].y, 150, 1, 1 );
+        }
+        //2nd bird
+        if (!bird2Hit) {
+          ctx.save();
+          ctx.translate(birdPositions[1].x + 75, birdPositions[1].y + 75);
+          ctx.rotate(birdPositions[1].rotation); //rotates it 90 degrees
+          ctx.drawImage(bird2, -75, -75, 150, 150);
+          ctx.restore();
+          drawHealthBar(birdPositions[1].x, birdPositions[1].y, 150, 1, 1 );
+        }
+        //3rd bird
+        if (!bird3Hit) {
+          ctx.save();
+          ctx.translate(birdPositions[2].x + 75, birdPositions[2].y + 75);
+          ctx.rotate(birdPositions[2].rotation);
+          ctx.drawImage(bird3, -75, -75, 150, 150);
+          ctx.restore();
+          drawHealthBar(birdPositions[2].x, birdPositions[2].y, 150, 1, 1 );
+        }
+        //4th bird
+        if (!bird4Hit) {
+          ctx.save();
+          ctx.translate(birdPositions[3].x + 75, birdPositions[3].y + 75);
+          ctx.rotate(birdPositions[3].rotation);
+          ctx.drawImage(bird4, -75, -75, 150, 150);
+          ctx.restore();
+          drawHealthBar(birdPositions[3].x, birdPositions[3].y, 150, 1, 1 );
+        }
+        //5th bird
+        if (!bird5Hit) {
+          ctx.save();
+          ctx.translate(birdPositions[4].x + 75, birdPositions[4].y + 75);
+          ctx.rotate(birdPositions[4].rotation);
+          ctx.drawImage(bird5, -75, -75, 150, 150);
+          ctx.restore();
+          drawHealthBar(birdPositions[4].x, birdPositions[4].y, 150, 1, 1 );
+        }
+
+        if (birdHit && bird2Hit && bird3Hit && bird4Hit && bird5Hit && !birdCompletionAlertShown) {
+            birdCompletionAlertShown = true;
+            showExitIndicator = true;
+            alert("You have succesfuly hunted all the birds!! Now follow the path to advance to the next level.")
+        } 
+    } else if (level === 20) {
+        ctx.drawImage(transition2, 0, 0, canvas.width, canvas.height);
+    } else if (level === 2) {
+      changeMusic(level2Music);
+      updatePlayer();
+      updateDeers();
+      ctx.drawImage(background2, 0, 0, canvas.width, canvas.height);
+
+    // Draw each living deer and its health bar
+    for (let i = 0; i < deerPositions.length; i++) {
+        let currentDeer = deerPositions[i];
+        if (currentDeer.health <= 0) {
+          continue;
+        }
+
+        if (currentDeer.health > 0) {
+            ctx.save();
+
+            ctx.translate(
+                currentDeer.x + 125,
+                currentDeer.y + 125
+            );
+
+            ctx.rotate(currentDeer.rotation);
+
+            if (i === 0) {
+                ctx.drawImage(deer, -125, -125, 250, 250);
+            } else if (i === 1) {
+                ctx.drawImage(deer2, -125, -125, 250, 250);
+            } else {
+                ctx.drawImage(deer3, -125, -125, 250, 250);
+            }
+            ctx.restore();
+            drawHealthBar(currentDeer.x, currentDeer.y, 250, currentDeer.health, 2
+            );
+        }
+      }
+    } else if (level === 30) {
+        ctx.drawImage(transition3, 0, 0, canvas.width, canvas.height);
+    } else if (level === 3) {
+        changeMusic(level3Music);
+        updatePlayer();
+        updateWolves();
+        ctx.drawImage(background3, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(moon, 0, 0, 500, 500);
+
+    for (let i = 0; i < wolfPositions.length; i++) {
+      let currentWolf = wolfPositions[i];
+      if (currentWolf.health <= 0) continue;
+      let wolfImage = (i === 0) ? wolf : wolf2;
+      ctx.save();
+      ctx.translate(currentWolf.x + 150, currentWolf.y + 150);
+      ctx.rotate(currentWolf.angle || 0);
+      ctx.drawImage(wolfImage, -150, -150, 300, 300);
+      ctx.restore();
+
+      //health bar above wolf.
+      drawHealthBar(currentWolf.x, currentWolf.y, 300, currentWolf.health, currentWolf.maxHealth);
+    } 
+
+    } else if (level === 0 || level === -1) {
+      changeMusic(level3Music);
+    }
+    
+    if (level === 1 || level === 2 || level === 3) { //using this loop, so there is only assets like arrows not appearing on transitons, as well as the player being drawn
+        updateArrows();
+        drawArrows();
+        // Check whether all deer have been taken down
+        if (level === 2 && !deerCompletionAlertShown && deerPositions.every(function(deer) {
+          return deer.health <= 0;
+        })) {
+        showExitIndicator =  true;
+        deerCompletionAlertShown = true;
+        alert("You have succesfuly hunted all the deers!! Now follow the path to advance to the final level!!");
+
+        // Draw the exit arrow when the level is complete
+        if (showExitIndicator) {
+          let indicatorX, indicatorY;
+          if (level === 1) {
+            //indicator on the top of the path on level 1
+            indicatorX = 1280;
+            indicatorY = 40;
+          } else if (level === 2) {
+          //indicator at the top of the path on level 2
+            indicatorX = 1220;
+            indicatorY = 40;
+          } else if (level === 3) {
+          //indicator at the cabin on level 3
+            indicatorX = 960;
+            indicatorY = 80;
+          }
+}
+      }
+        
+        //Draw player
+        //Choose the correct player image for each level
+        if (level === 1) {
+          currentPlayer = playerDay;
+        } else if (level === 2) {
+          currentPlayer = playerDusk;
+        } else if (level === 3) {
+          currentPlayer = playerNight;
+        }
+        
+        //Draw the current player
+        ctx.save();
+        ctx.translate(x + currentPlayer.width / 2, y + currentPlayer.height / 2);
+        ctx.rotate(aimAngle + Math.PI / 2);
+        ctx.drawImage(currentPlayer, -currentPlayer.width / 2, -currentPlayer.height / 2, currentPlayer.width, currentPlayer.height);
+        ctx.restore();
+        // Draw player's health bar above the player
+        drawHealthBar(x, y, 150, playerHealth, 5);
+
+        //Draw the score and level at the top right
+        ctx.fillStyle = "black";
+        ctx.font = "30px Arial";
+        ctx.fillText("Score: " + score, 1750, 30);
+        ctx.fillText("Level: " + level, 1750, 60);
+        //Call to the changelevel function
+        changeLevel();
+
+        //exit indicator
+        if (showExitIndicator && indicator.complete) {
+          let ix, iy;
+          if (level === 1) {
+            ix = 1280;
+            iy = 30;
+          } else if (level === 2) {
+            ix = 1220;
+            iy = 30;
+          } else if (level === 3) {
+            ix = 920;
+            iy = 60;
+          }
+         ctx.drawImage(indicator, ix, iy, 140, 140);
+        }
+    }
+}
+
+var deerCompletionAlertShown = false;
+
+//Function for the movement of the animals
+//Bird movement function
+function updateBirds() {
+    for (let i = 0; i < birdPositions.length; i++) {
+        let currentBird = birdPositions[i];
+        let nextX = currentBird.x + currentBird.speed * currentBird.direction;
+        currentBird.timer--;
+
+        if (currentBird.timer <= 0) {
+            currentBird.speed = Math.random() * 3 + 1.5;
+            currentBird.direction *= -1;
+            currentBird.timer = Math.floor(Math.random() * 100) + 50;
+        }
+
+        // Check collision with logs
+        let birdBox = {
+            x: nextX,
+            y: currentBird.y,
+            width: 150,
+            height: 150
+        };
+
+        let hitLog = false;
+
+        for (let log of getLevelLogs(1)) {
+            if (isColliding(birdBox, log)) {
+                hitLog = true;
+                break;
+            }
+        }
+
+        // Check canvas boundaries
+        if (nextX <= 0 || nextX + 150 >= canvas.width) {
+            hitLog = true;
+        }
+
+        if (hitLog) {
+            currentBird.direction *= -1;
+        } else {
+            currentBird.x = nextX;
+        }
+
+        // Rotate the bird based on direction
+        if (currentBird.direction === 1) {
+            currentBird.rotation = Math.PI / 2;
+        } else {
+            currentBird.rotation = Math.PI * 1.5;
+        }
+    }
+}
+
+//Deer movement function
+function updateDeers() {
+
+    const deerWidth = 250;
+    const deerHeight = 250;
+
+    // Only use Level 2 logs
+    const currentLogs = getLevelLogs(2);
+
+    for (let i = 0; i < deerPositions.length; i++) {
+        let currentDeer = deerPositions[i];
+        //Move deer vertically
+        let nextY = currentDeer.y +
+                    currentDeer.speed * currentDeer.direction;
+        //Check top and bottom canvas boundaries
+        let hitBoundary = nextY < 0 || nextY + deerHeight > canvas.height;
+        //Check collision with Level 2 logs
+        let deerBox = {
+            x: currentDeer.x,
+            y: nextY,
+            width: deerWidth,
+            height: deerHeight
+        };
+
+        let hitLog = false;
+
+        for (let log of currentLogs) {
+            if (isColliding(deerBox, log)) {
+                hitLog = true;
+                break;
+            }
+        }
+
+        // Reverse direction and rotate 180 degrees on collision
+        if (hitLog || hitBoundary) {
+            currentDeer.direction *= -1;
+            currentDeer.rotation += Math.PI;
+        } else {
+            currentDeer.y = nextY;
+        }
+    }
+}
+
+
+//Function for the wolves
+function updateWolves() {
+    const wolfWidth = 300;
+    const wolfHeight = 300;
+    const currentLogs = getLevelLogs(3);
+
+    if (playerDamageCooldown > 0) {
+        playerDamageCooldown--;
+    }
+
+    for (let currentWolf of wolfPositions) {
+        if (currentWolf.health <= 0) continue;
+
+        // Find the centre of the wolf and player.
+        let wolfCenterX = currentWolf.x + wolfWidth / 2;
+        let wolfCenterY = currentWolf.y + wolfHeight / 2;
+
+        let playerCenterX = x + 75;
+        let playerCenterY = y + 75;
+
+        // Calculate the direction toward the player.
+        let dx = playerCenterX - wolfCenterX;
+        let dy = playerCenterY - wolfCenterY;
+
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > 0) {
+            dx /= distance;
+            dy /= distance;
+
+            // Rotate the wolf to face the player.
+            currentWolf.angle = Math.atan2(dy, dx) + Math.PI / 2;
+        }
+
+        // Calculate the wolf's next position.
+        let nextX = currentWolf.x + dx * currentWolf.speed;
+        let nextY = currentWolf.y + dy * currentWolf.speed;
+
+        // Check horizontal movement.
+        let horizontalBox = {
+            x: nextX,
+            y: currentWolf.y,
+            width: wolfWidth,
+            height: wolfHeight
+        };
+
+        let blockedX =
+            nextX < 0 ||
+            nextX + wolfWidth > canvas.width;
+
+        for (let log of currentLogs) {
+            if (isColliding(horizontalBox, log)) {
+                blockedX = true;
+                break;
+            }
+        }
+
+        if (!blockedX) {
+            currentWolf.x = nextX;
+        }
+
+        // Check vertical movement.
+        let verticalBox = {
+            x: currentWolf.x,
+            y: nextY,
+            width: wolfWidth,
+            height: wolfHeight
+        };
+
+        let blockedY =
+            nextY < 0 ||
+            nextY + wolfHeight > canvas.height;
+
+        for (let log of currentLogs) {
+            if (isColliding(verticalBox, log)) {
+                blockedY = true;
+                break;
+            }
+        }
+
+        if (!blockedY) {
+            currentWolf.y = nextY;
+        }
+
+        // Check whether the wolf is close enough to damage the player.
+        let actualDistance = Math.sqrt(
+            Math.pow((currentWolf.x + wolfWidth / 2) - (x + 75), 2) +
+            Math.pow((currentWolf.y + wolfHeight / 2) - (y + 75), 2)
+        );
+
+        if (actualDistance < 60 && playerDamageCooldown <= 0) {
+            playerHealth--;
+            playerDamageCooldown = 60;
+
+            if (playerHealth <= 0 && !gameOverAlertShown) {
+                gameOverAlertShown = true;
+                alert("Game Over! The wolves caught you!");
+                location.reload();
+            }
+        }
+    }
+}
+
+
+var logsLevel1 = [
+    { x: 0,    y: 0,   width: 200, height: 60 },
+    { x: 688,  y: 94,  width: 112, height: 116 },
+    { x: 1064, y: 0,   width: 48, height: 30 },
+    { x: 1530, y: 86,  width: 130, height: 130 },
+    { x: 116,  y: 288, width: 76, height: 70 },
+    { x: 1050, y: 548, width: 146, height: 140 },
+    { x: 1860, y: 444, width: 60, height: 72 },
+    { x: 260,  y: 764, width: 160, height: 164 },
+    { x: 1564, y: 768, width: 60, height: 64 }
+];
+
+var logsLevel2 = [
+  { x: 72, y: 46, width: 112, height: 112 },
+  { x: 442, y: 78, width: 40, height: 40 },
+  { x: 1601, y: 117, width: 130, height: 130 },
+  { x: 858, y: 498, width: 160, height: 160 },
+  { x: 377, y: 907, width: 110, height: 110 },
+  { x: 74, y: 820, width: 40, height: 40 },
+  { x: 1717, y: 737, width: 46, height: 46 }
+];
+
+var logsLevel3 = [
+  {x: 720,  y: 80, width: 480, height: 480},
+  {x: 240, y: 160, width: 400, height: 400},
+  {x: 400, y: 240, width: 560, height: 560},
+  {x: 160, y: 560, width: 480, height: 480},
+  {x: 480, y: 680, width: 400, height: 400},
+  {x: 800, y: 720, width: 480, height: 480},
+  {x: 1200, y: 800, width: 320, height: 320}
+];
+
+// Return the correct log collision array for each level
+function getLevelLogs(currentLevel) {
+
+    if (currentLevel === 1) {
+        return logsLevel1;
+    }
+
+    if (currentLevel === 2) {
+        return logsLevel2;
+    }
+
+    if (currentLevel === 3) {
+        return logsLevel3;
+    }
+
+    return [];
+}
+
+
+function isColliding(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+
+}
+
+    
+    function titleScreenPlay() {
+      level = 10;
+      //Reset player position and player movemenent for the transition
+      x = (canvas.width / 2) - 100 - (playerDay.width / 2);
+      y = canvas.height - playerDay.height;
+      keys.right = false;
+      keys.left = false;
+      keys.up = false;
+      keys.down = false;
+      //Wait 5 seconds before starting level 1
+      setTimeout(function() {
+        if (level === 10) {
+          level = 1;
+        }
+      }, 5000);
+      setTimeout(function() {
+        if (level === 1) {
+          alert("Welcome to the game On The Hunt! This is level 1, you must hunt all the animals in order to complete the game. For now, hunt down the birds. Good luck.");
+        }
+      }, 5000);
+    } 
+
+
+    function changeLevel() {
+      if (score >= 5 && level === 1 && y <= 0 && x >= 1250 && x <= 1360) {
+        //Go from level 1 to the transition screen to level 2
+        level = 20; //level 20 means before level 2
+        //Reset player position and player movemenent for the transition
+        y = canvas.height - playerDay.height;
+        // Stop movement
+        keys.right = false;
+        keys.left = false;
+        keys.up = false;
+        keys.down = false;
+        arrows = [];
+        //Wait 5 seconds before level 2
+        setTimeout(function() {
+            if (level === 20) {
+                level = 2;
+            }
+        }, 5000);
+        setTimeout(function() {
+          if (level === 2) {
+            alert("You made it to level 2. Now you must be sneaky and catch the deers!!!! Good luck.");
+          }
+        }, 5000);
+        showExitIndicator = false;
+       } else if (score >= 14 && level === 2 && y <= 0 && x >= 1180 && x <= 1300) {
+        //Go from level 2 to the transition screen to level 3
+        level = 30;
+        //Reset player position and player movemenent for the transition
+        y = canvas.height - playerDay.height;
+        keys.right = false;
+        keys.left = false;
+        keys.up = false;
+        keys.down = false;
+        arrows = [];
+        //Wait 5 seconds before level 3
+        setTimeout(function() {
+            if (level === 30) {
+                level = 3;
+            }
+        }, 5000);
+        setTimeout(function() {
+          if (level === 3) {
+            alert("You made it to level 3. Now you must defeat the wolves before they hit you!!!! Good luck.");
+          }
+        }, 5000);
+        showExitIndicator = false;
+      }
+}
+
+  var timer = setInterval(Draw, 30);
+
+    //with more time, maybe some sort of point multiplier for each level
+    //a timer for each level that restarts the level at a certain time
+    //have health bars above the wolves as well as the player losing hp
+   
+  </script>
+</body>
+</html>
