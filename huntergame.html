@@ -122,7 +122,7 @@
     }
 
     if (event.key === "Escape" && level === 4) {
-      level = 0;
+      resetGame();
     }
 });
 
@@ -157,7 +157,7 @@
     }
 
     if (level === 4) {
-    level = 0;
+    resetGame();
     return;
 }
 
@@ -1143,6 +1143,7 @@ function isColliding(a, b) {
 
     
     function titleScreenPlay() {
+      resetGame();
       level = 10;
       //Reset player position and player movemenent for the transition
       x = (canvas.width / 2) - 100 - (playerDay.width / 2);
@@ -1229,8 +1230,63 @@ function isColliding(a, b) {
 
     // Hide the exit indicator.
     showExitIndicator = false;
+  }
 }
+
+function resetGame() {
+    // Reset level and score.
+    level = 0;
+    score = 0;
+    points = 0;
+
+    // Reset player position and health.
+    x = (canvas.width / 2) - 100 - (playerDay.width / 2);
+    y = canvas.height - playerDay.height;
+    playerHealth = 5;
+    playerDamageCooldown = 0;
+    gameOverAlertShown = false;
+
+    // Reset player movement and bow.
+    keys.right = false;
+    keys.left = false;
+    keys.up = false;
+    keys.down = false;
+    isCharging = false;
+    aimAngle = 0;
+
+    // Remove all arrows.
+    arrows = [];
+
+    // Reset completion alerts and indicator.
+    birdCompletionAlertShown = false;
+    deerCompletionAlertShown = false;
+    wolfCompletionAlertShown = false;
+    showExitIndicator = false;
+
+    // Reset birds.
+    birdHit = false;
+    bird2Hit = false;
+    bird3Hit = false;
+    bird4Hit = false;
+    bird5Hit = false;
+
+    // Reset deer.
+    deerPositions = [
+        { x: 100, y: 300, speed: 2, direction: 1, timer: 100, rotation: Math.PI, hits: 0, health: 2 },
+        { x: 1450, y: 300, speed: 2, direction: -1, timer: 120, rotation: Math.PI * 2, hits: 0, health: 2 },
+        { x: 300, y: 580, speed: 2, direction: 1, timer: 90, rotation: Math.PI, hits: 0, health: 2 }
+    ];
+
+    // Reset wolves.
+    wolfPositions = [
+        { x: 320, y: 300, speed: 1.5, direction: 1, angle: 0, health: 5, maxHealth: 5, movement: "vertical" },
+        { x: 600, y: 400, speed: 1.5, direction: -1, angle: 0, health: 5, maxHealth: 5, movement: "horizontal" }
+    ];
+
+    // Reset music.
+    changeMusic(level1Music);
 }
+
 
   var timer = setInterval(Draw, 30);
 
